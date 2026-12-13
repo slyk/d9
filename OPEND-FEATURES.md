@@ -44,6 +44,11 @@ drops a single-column database index. The checkbox shows the real database state
 SQL. A foreign key column shows it checked and disabled. The flag is `schema.is_indexed` in the fields API, and it is
 part of schema snapshot, diff and apply.
 
+d9 has its own index panel per collection since `v12.0.27`
+([d9#497](https://github.com/LaWebcapsule/d9/pull/497), built on this work; composite and partial indexes). Both work
+side by side in Open D. The maintainers want to start with the panel only and may take the checkbox in a later release, so
+[d9#435](https://github.com/LaWebcapsule/d9/pull/435) stays open.
+
 <a id="branding"></a>
 
 ### 💎 Open D branding
