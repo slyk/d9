@@ -1,102 +1,55 @@
-import type { Field } from '@wbce-d9/types';
+import type { Field, SchemaOverview } from '@wbce-d9/types';
 import knex from 'knex';
 import type { Knex } from 'knex';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { GeometryHelperPostgres } from '../database/helpers/geometry/dialects/postgres.js';
+import { GeometryHelperSQLite } from '../database/helpers/geometry/dialects/sqlite.js';
+import { InvalidPayloadException } from '../exceptions/index.js';
 import { FieldsService } from './fields.js';
 
-describe('Services / Fields / indexed columns (SQLite)', () => {
-	let db: Knex;
-	let service: FieldsService;
+vi.mock('../cache.js', () => ({ getCache: vi.fn().mockReturnValue({ cache: null, systemCache: null }) }));
 
-	beforeAll(() => {
-		db = ((knex as any).default ?? knex)({
-			client: 'sqlite3',
-			connection: { filename: ':memory:' },
-			useNullAsDefault: true,
+const injectedType = 'geometry.Point, 4326); SELECT pg_sleep(5); CREATE TABLE x (y geometry(Point';
+
+function field(type: string) {
+	return { collection: 'places', field: 'location', type, schema: null, meta: null } as unknown as Field;
+}
+
+function createTableSql(db: Knex, callback: (table: Knex.CreateTableBuilder) => void) {
+	return db.schema.createTable('places', callback).toString();
+}
+
+describe('Services / FieldsService', () => {
+	describe('addColumnToTable', () => {
+		const db = knex({ client: 'pg' });
+		const service = new FieldsService({ knex: db, schema: { collections: {}, relations: [] } as SchemaOverview });
+
+		it.each(['geometry', 'geometry.Point', 'geometry.MultiPolygon'])('creates a "%s" column', (type) => {
+			const sql = createTableSql(db, (table) => service.addColumnToTable(table, field(type)));
+
+			expect(sql).toContain(`geometry(${type.split('.')[1] ?? 'geometry'}, 4326)`);
 		});
 
-		service = new FieldsService({ knex: db, schema: { collections: {}, relations: [] } });
-	});
-
-	afterAll(async () => {
-		await db.destroy();
-	});
-
-	beforeEach(async () => {
-		await db.schema.dropTableIfExists('articles');
-	});
-
-	const field = (schema: Record<string, unknown> = {}): Field =>
-		({
-			collection: 'articles',
-			field: 'title',
-			type: 'string',
-			schema: { is_nullable: true, ...schema },
-			meta: null,
-		} as any);
-
-	async function createTable(schema?: Record<string, unknown>) {
-		await db.schema.createTable('articles', (table) => {
-			table.increments('id');
-			service.addColumnToTable(table, field(schema));
+		it.each([injectedType, 'geometry.Circle', 'geometryfoo'])('refuses type "%s"', (type) => {
+			expect(() => createTableSql(db, (table) => service.addColumnToTable(table, field(type)))).toThrow(
+				InvalidPayloadException
+			);
 		});
-	}
-
-	async function info() {
-		return await service['schemaInspector'].columnInfo('articles', 'title');
-	}
-
-	it('creates a plain index when is_indexed is true', async () => {
-		await createTable({ is_indexed: true });
-
-		const column = await info();
-
-		expect(column.is_indexed).toBe(true);
-		expect(column.is_unique).toBe(false);
 	});
+});
 
-	it('does not create an index by default', async () => {
-		await createTable();
-		expect((await info()).is_indexed).toBe(false);
-	});
+describe('Database / GeometryHelper', () => {
+	it.each([
+		['postgres', GeometryHelperPostgres, 'pg'],
+		['sqlite', GeometryHelperSQLite, 'sqlite3'],
+	] as const)('%s only writes known geometry subtypes into the column type', (_, Helper, client) => {
+		const db = knex({ client, useNullAsDefault: true });
+		const helper = new Helper(db);
 
-	it('does not add a redundant index next to a unique constraint', async () => {
-		await createTable({ is_indexed: true, is_unique: true });
+		expect(createTableSql(db, (table) => helper.createColumn(table, field('geometry.Polygon')))).toContain('Polygon');
 
-		const column = await info();
-
-		expect(column.is_unique).toBe(true);
-		expect(column.is_indexed).toBe(false);
-	});
-
-	it('does not count composite indexes', async () => {
-		await createTable();
-		await db.schema.alterTable('articles', (table) => table.index(['title', 'id']));
-
-		expect((await info()).is_indexed).toBe(false);
-	});
-
-	it('adds and drops the index on existing columns', async () => {
-		await createTable();
-
-		await db.schema.alterTable('articles', (table) => {
-			service.addColumnToTable(table, field({ is_indexed: true }), {
-				is_indexed: false,
-				is_unique: false,
-				is_nullable: true,
-			} as any);
-		});
-
-		expect((await info()).is_indexed).toBe(true);
-
-		await db.schema.alterTable('articles', (table) => {
-			service.addColumnToTable(table, field({ is_indexed: false }), {
-				is_indexed: true,
-				is_unique: false,
-				is_nullable: true,
-			} as any);
-		});
-
-		expect((await info()).is_indexed).toBe(false);
+		expect(() => createTableSql(db, (table) => helper.createColumn(table, field(injectedType)))).toThrow(
+			InvalidPayloadException
+		);
 	});
 });

@@ -1,5 +1,76 @@
 # @wbce-d9/app
 
+## 11.5.1
+
+### Patch Changes
+
+- [#552](https://github.com/LaWebcapsule/d9/pull/552)
+  [`fb931fe`](https://github.com/LaWebcapsule/d9/commit/fb931fe15f60f7fe69a775114db0c8d0c7d2234c) - security: Fixed
+  stored cross-site scripting through the project color (GHSA-788p-cvgf-q973): the app wrote `project_color` unescaped
+  into the markup of its generated favicon. The favicon now only uses a hex color, from the project color or else from
+  `--primary`, and falls back to the default purple otherwise. The login page applies the same rule before deriving its
+  colors, so an invalid color no longer breaks it. The `project_color` system field also gets a validation rule, so
+  saving the settings with a `project_color` that isn't a hex color (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`) is
+  refused.
+
+- [#554](https://github.com/LaWebcapsule/d9/pull/554)
+  [`395ce45`](https://github.com/LaWebcapsule/d9/commit/395ce45bca21c38b0506143abd55439c96a5f1d2) - security: the
+  recommended app permissions no longer let a role change the creator or the shared item of its shares
+  (GHSA-7h45-q5jx-7r87, CVE-2026-129239, CVE-2025-24353, GHSA-475w-4rwx-54gv) (GHSA-7h45-q5jx-7r87 / CVE-2026-129239).
+  Existing roles are not updated: the role page shows a warning when a role is affected, with the steps to fix it.
+
+  The recommended create permission of shares no longer includes the fields set by the system (id, times_used,
+  date_created, user_created).
+
+## 11.5.0
+
+### Minor Changes
+
+- [#524](https://github.com/LaWebcapsule/d9/pull/524)
+  [`2138dc1`](https://github.com/LaWebcapsule/d9/commit/2138dc1f229351b31d738c351714d011409e9f61) - Markdown interface:
+  new Rich text editing mode (default) that still stores markdown; new Editing mode option.
+
+## 11.4.1
+
+### Patch Changes
+
+- [#521](https://github.com/LaWebcapsule/d9/pull/521)
+  [`de0b57b`](https://github.com/LaWebcapsule/d9/commit/de0b57b5202996b601730b3e48358666afefec1a) - String fields now
+  accept the case-insensitive `ieq` filter operator in REST and GraphQL, the filter builder offers it, and validation
+  rules using it are enforced.
+- Updated dependencies []:
+  - @wbce-d9/composables@10.0.7
+
+## 11.4.0
+
+### Minor Changes
+
+- [#499](https://github.com/LaWebcapsule/d9/pull/499)
+  [`da52f9f`](https://github.com/LaWebcapsule/d9/commit/da52f9fc57205bbb2e5594b6b3ab18d9ff240f62) - Added Live Preview,
+  ported from Directus 10.2 (GPLv3): set a Preview URL template in a collection's settings to show the item's page of
+  your website next to the item form, or in a separate window. The preview reloads on save, and only `http(s)` URLs are
+  previewed. `{{$lang}}` in the Preview URL inserts the language being edited in the item's translations field.
+
+- [#504](https://github.com/LaWebcapsule/d9/pull/504)
+  [`106f4e4`](https://github.com/LaWebcapsule/d9/commit/106f4e4a0df0272c26e601f920e9b69541cad05c) - security: upgrade
+  vue-i18n from 9 to 11 (GHSA-83rm-6c8r-g728 / CVE-2026-118257, GHSA-8rc2-428q-7ww3 / CVE-2026-118256)
+
+  App extensions share the app's vue-i18n: an extension calling `tc` or `$tc`, removed in vue-i18n 11, must call `t`
+  with the plural count instead. A translation that can't be compiled, such as one containing an email address, is still
+  shown as is.
+
+### Patch Changes
+
+- [#502](https://github.com/LaWebcapsule/d9/pull/502)
+  [`9ff7fbf`](https://github.com/LaWebcapsule/d9/commit/9ff7fbfc482718d108487dbdd74e0ecc2da4fe91) - security: upgrade
+  the WYSIWYG editor to TinyMCE 8.10.1 (GHSA-mf2p-h6hf-fcwm / CVE-2026-116675)
+
+  TinyMCE 8 sanitizes content more strictly: HTML comments that contain tags and attributes with HTML-like values may be
+  removed when content is opened in the editor.
+
+- Updated dependencies []:
+  - @wbce-d9/composables@10.0.6
+
 ## 11.3.1
 
 ### Patch Changes

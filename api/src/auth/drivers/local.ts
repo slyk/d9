@@ -76,11 +76,19 @@ export class LocalAuthDriver extends AuthDriver {
 		});
 	}
 
+	/**
+	 * `auth_data` is a `system-only` field: a write that carries any accountability is refused, so
+	 * it can't go through the registration service above. Same service the SSO drivers write it with.
+	 */
+	private getSystemService(): UsersService {
+		return new UsersService({ knex: this.knex, schema: this.schema });
+	}
+
 	private async getAccountByEmail(
 		email: string
-	): Promise<{ id: string; status: string; provider: string; auth_data: unknown } | undefined> {
+	): Promise<{ id: string; email: string; status: string; provider: string; auth_data: unknown } | undefined> {
 		return this.knex
-			.select('id', 'status', 'provider', 'auth_data')
+			.select('id', 'email', 'status', 'provider', 'auth_data')
 			.from('directus_users')
 			.whereRaw('LOWER(??) = ?', ['email', email.toLowerCase()])
 			.first();
@@ -151,16 +159,19 @@ export class LocalAuthDriver extends AuthDriver {
 
 		const url = input.verification_url ?? null;
 
-		if (url && isUrlAllowed(url, config['registerUrlAllowList']) === false) {
-			throw new InvalidPayloadException(`Url "${url}" can't be used to verify registrations.`);
-		}
-
 		const service = this.getRegistrationService();
 		const existing = await this.getAccountByEmail(input.email);
 
 		if (existing && (existing.status !== 'draft' || existing.provider.toLowerCase() !== provider.toLowerCase())) {
 			// Already confirmed, suspended/archived, or registered against a different provider.
 			// Send nothing, reveal nothing.
+			return;
+		}
+
+		// The lookup goes through the database collation, which on MySQL/MariaDB is accent-insensitive:
+		// `vïctïm@` finds the account stored as `victim@`. Only an address that is the stored one
+		// (ignoring case) may trigger a resend, so a look-alike can't pull the link to its own inbox.
+		if (existing && existing.email.toLowerCase() !== input.email.toLowerCase()) {
 			return;
 		}
 
@@ -202,19 +213,20 @@ export class LocalAuthDriver extends AuthDriver {
 
 		const mailService = new MailService({ knex: this.knex, schema: this.schema });
 
+		// Mail and token carry the address the account is stored under, never the one typed in.
 		await mailService.send({
-			to: input.email,
+			to: account.email,
 			subject: 'Please confirm your email address',
 			template: {
 				name: 'user-registration',
 				data: {
-					url: this.registerUrl(provider, input.email, url),
-					email: input.email,
+					url: this.registerUrl(provider, account.email, url),
+					email: account.email,
 				},
 			},
 		});
 
-		await service.updateOne(account.id, {
+		await this.getSystemService().updateOne(account.id, {
 			auth_data: JSON.stringify({ registerMailSentAt: new Date().toISOString() }),
 		});
 	}
@@ -241,11 +253,19 @@ export class LocalAuthDriver extends AuthDriver {
 
 		const account = await this.getAccountByEmail(email);
 
-		if (account?.status !== 'draft' || account.provider.toLowerCase() !== provider.toLowerCase()) {
+		// The token must name exactly the stored address, not merely one the collation considers equal.
+		if (
+			account?.status !== 'draft' ||
+			account.email.toLowerCase() !== email.toLowerCase() ||
+			account.provider.toLowerCase() !== provider.toLowerCase()
+		) {
 			throw new InvalidTokenException('Token invalid.');
 		}
 
-		await this.getRegistrationService().updateOne(account.id, { status: 'active', auth_data: null });
+		// Cleared first: if the activation below fails, the account is still `draft` and the link
+		// can be redeemed again.
+		await this.getSystemService().updateOne(account.id, { auth_data: null });
+		await this.getRegistrationService().updateOne(account.id, { status: 'active' });
 
 		return account.id;
 	}
@@ -336,6 +356,15 @@ export function createLocalAuthRouter(provider: string): Router {
 			asyncHandler(async (req, res) => {
 				const { error } = userRegisterSchema.validate(req.body);
 				if (error) throw new InvalidPayloadException(error.message);
+
+				// Checked before the 204 so a misconfigured frontend gets an error instead of silence.
+				// The outcome depends only on the payload and the config, never on the account, so it
+				// reveals nothing about which addresses are registered.
+				const url = req.body.verification_url;
+
+				if (url && isUrlAllowed(url, config['registerUrlAllowList']) === false) {
+					throw new InvalidPayloadException(`Url "${url}" can't be used to verify registrations.`);
+				}
 
 				const driver = new LocalAuthDriver({ knex: getDatabase(), schema: req.schema }, config);
 

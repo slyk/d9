@@ -1,5 +1,50 @@
 # @wbce-d9/extensions-sdk
 
+## 10.2.1
+
+### Patch Changes
+
+- [#536](https://github.com/LaWebcapsule/d9/pull/536)
+  [`720d4b8`](https://github.com/LaWebcapsule/d9/commit/720d4b8900134ea389c9e69583e116ab43af40ad) - `engines.node`
+  accepts Node.js 24 again (`^22 || ^24`), so you can check your project on Node.js 24 before d9 requires it without
+  `engine-strict` blocking the install. isolated-vm is updated to 6.2.0.
+
+## 10.2.0
+
+### Minor Changes
+
+- [#516](https://github.com/LaWebcapsule/d9/pull/516)
+  [`36cf983`](https://github.com/LaWebcapsule/d9/commit/36cf983e698ff779529bc9f108c4317ed36175cf) - d9 will move to
+  Node.js 24 in its next major release, scheduled for 2027-01-31, before Node.js 22 reaches its end of life. The API now
+  logs a warning at startup on Node.js 22. `engines.node` is now `^22` in the API and the extensions SDK, so npm warns
+  when installing on Node.js 24 or later. See
+  [Supported Node.js Versions](https://d9.webcapsule.io/self-hosted/node-versions.html).
+
+### Patch Changes
+
+- Updated dependencies [[`de0b57b`](https://github.com/LaWebcapsule/d9/commit/de0b57b5202996b601730b3e48358666afefec1a),
+  [`de0b57b`](https://github.com/LaWebcapsule/d9/commit/de0b57b5202996b601730b3e48358666afefec1a)]:
+  - @wbce-d9/types@10.2.1
+  - @wbce-d9/utils@10.0.7
+  - @wbce-d9/composables@10.0.7
+
+## 10.1.1
+
+### Patch Changes
+
+- [#505](https://github.com/LaWebcapsule/d9/pull/505)
+  [`4147402`](https://github.com/LaWebcapsule/d9/commit/414740270e61613db8fd4f744d3129eacb150ef3) - security: replace
+  unmaintained rollup-plugin-styles with rollup-plugin-styler 3.0.1 (drops vulnerable decode-uri-component,
+  GHSA-qr28-fpjm-wq7f / GHSA-vcc3-ghjq-m6fr)
+- Updated dependencies [[`8a9c8dc`](https://github.com/LaWebcapsule/d9/commit/8a9c8dca1c5c315468b1963b428d1ba923f8c438),
+  [`da52f9f`](https://github.com/LaWebcapsule/d9/commit/da52f9fc57205bbb2e5594b6b3ab18d9ff240f62),
+  [`b25f94e`](https://github.com/LaWebcapsule/d9/commit/b25f94e0f539179e93b487704b166b7f0e51fe86),
+  [`36e451f`](https://github.com/LaWebcapsule/d9/commit/36e451f3bfaf23e7125fc08fabad44af63801bd2)]:
+  - @wbce-d9/utils@10.0.6
+  - @wbce-d9/types@10.2.0
+  - @wbce-d9/constants@10.0.1
+  - @wbce-d9/composables@10.0.6
+
 ## 10.1.0
 
 ### Minor Changes

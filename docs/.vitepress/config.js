@@ -398,6 +398,10 @@ function sidebar() {
 					text: 'Folders',
 				},
 				{
+					link: '/reference/system/indexes',
+					text: 'Indexes',
+				},
+				{
 					link: '/reference/system/notifications',
 					text: 'Notifications',
 				},
@@ -637,6 +641,10 @@ function sidebar() {
 				{
 					link: '/self-hosted/cli',
 					text: 'CLI',
+				},
+				{
+					link: '/self-hosted/node-versions',
+					text: 'Node.js Versions',
 				},
 				{
 					link: '/self-hosted/sso',

@@ -106,6 +106,34 @@ export abstract class SchemaHelper extends DatabaseHelper {
 		return existingName;
 	}
 
+	/**
+	 * Create a plain (non-unique) index. The predicate, when given, is already a compiled SQL
+	 * fragment (see `renderFilterAsSql`), so it is appended as-is.
+	 */
+	async createIndex(table: string, name: string, columns: string[], where?: string): Promise<void> {
+		if (where) {
+			const wrap = (value: string | string[]) => this.knex.raw('??', [value]).toQuery();
+
+			await this.knex.raw(`CREATE INDEX ${wrap(name)} ON ${wrap(table)} (${wrap(columns)}) WHERE ${where}`);
+
+			return;
+		}
+
+		await this.knex.schema.alterTable(table, (builder) => {
+			builder.index(columns, name);
+		});
+	}
+
+	/**
+	 * Drop an index by its real name. Knex generates the right statement per dialect
+	 * (`DROP INDEX`, `ALTER TABLE … DROP INDEX`, `DROP INDEX … ON …`).
+	 */
+	async dropIndex(table: string, name: string): Promise<void> {
+		await this.knex.schema.alterTable(table, (builder) => {
+			builder.dropIndex([], name);
+		});
+	}
+
 	applyLimit(rootQuery: Knex.QueryBuilder, limit: number): void {
 		if (limit !== -1) {
 			rootQuery.limit(limit);
@@ -128,9 +156,15 @@ export abstract class SchemaHelper extends DatabaseHelper {
 		orderByString: string,
 		orderByFields: Knex.Raw[]
 	): Knex.QueryBuilder {
-		dbQuery.rowNumber(
-			knex.ref('directus_row_number').toQuery(),
-			knex.raw(`partition by ?? order by ${orderByString}`, [`${table}.${primaryKey}`, ...orderByFields])
+		// The alias is bound as an identifier instead of being passed to `rowNumber()`: knex < 3.2.10 emits that alias
+		// verbatim, knex >= 3.2.10 quotes it (knex/knex#6392), so only an explicit `??` is quoted exactly once on every
+		// version.
+		dbQuery.select(
+			knex.raw(`row_number() over (partition by ?? order by ${orderByString}) as ??`, [
+				`${table}.${primaryKey}`,
+				...orderByFields,
+				'directus_row_number',
+			])
 		);
 
 		return dbQuery;
