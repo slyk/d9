@@ -1,5 +1,30 @@
 # @wbce-d9/create-directus-extension
 
+## 9.26.22
+
+### Patch Changes
+
+- Updated dependencies
+  [[`720d4b8`](https://github.com/LaWebcapsule/d9/commit/720d4b8900134ea389c9e69583e116ab43af40ad)]:
+  - @wbce-d9/extensions-sdk@10.2.1
+
+## 9.26.21
+
+### Patch Changes
+
+- Updated dependencies
+  [[`36cf983`](https://github.com/LaWebcapsule/d9/commit/36cf983e698ff779529bc9f108c4317ed36175cf)]:
+  - @wbce-d9/extensions-sdk@10.2.0
+
+## 9.26.20
+
+### Patch Changes
+
+- Updated dependencies [[`4147402`](https://github.com/LaWebcapsule/d9/commit/414740270e61613db8fd4f744d3129eacb150ef3),
+  [`36e451f`](https://github.com/LaWebcapsule/d9/commit/36e451f3bfaf23e7125fc08fabad44af63801bd2)]:
+  - @wbce-d9/extensions-sdk@10.1.1
+  - @wbce-d9/constants@10.0.1
+
 ## 9.26.19
 
 ### Patch Changes

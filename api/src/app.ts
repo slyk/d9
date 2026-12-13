@@ -19,6 +19,7 @@ import filesRouter from './controllers/files.js';
 import flowsRouter from './controllers/flows.js';
 import foldersRouter from './controllers/folders.js';
 import graphqlRouter from './controllers/graphql.js';
+import indexesRouter from './controllers/indexes.js';
 import itemsRouter from './controllers/items.js';
 import notFoundHandler from './controllers/not-found.js';
 import notificationsRouter from './controllers/notifications.js';
@@ -64,6 +65,7 @@ import { collectTelemetry } from './utils/telemetry.js';
 import { Url } from './utils/url.js';
 import { validateEnv } from './utils/validate-env.js';
 import { validateStorage } from './utils/validate-storage.js';
+import { warnNodeVersion } from './utils/warn-node-version.js';
 import { init as initWebhooks } from './webhooks.js';
 
 const require = createRequire(import.meta.url);
@@ -72,6 +74,8 @@ export default async function createApp(): Promise<express.Application> {
 	const helmet = await import('helmet');
 
 	validateEnv(['KEY', 'SECRET']);
+
+	warnNodeVersion();
 
 	if (!new Url(env['PUBLIC_URL']).isAbsolute()) {
 		logger.warn('PUBLIC_URL should be a full URL');
@@ -267,6 +271,7 @@ export default async function createApp(): Promise<express.Application> {
 	app.use('/files', filesRouter);
 	app.use('/flows', flowsRouter);
 	app.use('/folders', foldersRouter);
+	app.use('/indexes', indexesRouter);
 	app.use('/items', itemsRouter);
 	app.use('/notifications', notificationsRouter);
 	app.use('/operations', operationsRouter);
